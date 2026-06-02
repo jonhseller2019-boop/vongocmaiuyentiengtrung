@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Học và Luyện Phát Âm Tiếng Trung HSK</title>
+    <style>
+        :root {
+            --primary-color: #3498db;
+            --success-color: #2ecc71;
+            --danger-color: #e74c3c;
+            --dark-color: #2c3e50;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f7fa;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .app-container {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            max-width: 550px;
+            width: 100%;
+            text-align: center;
+        }
+        .tabs {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 25px;
+            background: #eee;
+            padding: 5px;
+            border-radius: 30px;
+        }
+        .tab-btn {
+            background: none;
+            border: none;
+            padding: 10px 20px;
+            font-weight: bold;
+            color: #7f8c8d;
+            cursor: pointer;
+            border-radius: 20px;
+            transition: 0.3s;
+        }
+        .tab-btn.active {
+            background: var(--primary-color);
+            color: white;
+        }
+        .image-box {
+            width: 100%;
+            height: 200px;
+            border-radius: 15px;
+            overflow: hidden;
+            background-color: #eaeded;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .image-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .hanzi-row {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            margin: 10px 0;
+        }
+        .hanzi {
+            font-size: 3.5rem;
+            color: var(--dark-color);
+            font-weight: bold;
+        }
+        .audio-btn {
+            background: #f1c40f;
+            border: none;
+            border-radius: 50%;
+            width: 45px;
+            height: 45px;
+            cursor: pointer;
+            font-size: 1.2rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: 0.2s;
+        }
+        .audio-btn:hover { transform: scale(1.1); }
+        .pinyin {
+            font-size: 1.6rem;
+            color: var(--danger-color);
+            font-weight: 500;
+            margin-bottom: 5px;
+        }
+        .meaning {
+            font-size: 1.2rem;
+            color: #7f8c8d;
+            margin-bottom: 25px;
+            font-style: italic;
+        }
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .btn {
+            padding: 12px 25px;
+            font-size: 1rem;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+        .btn-start { background-color: var(--success-color); color: white; }
+        .btn-stop { background-color: #e67e22; color: white; }
+        .btn-next { background-color: var(--primary-color); color: white; }
+        .btn:disabled { background-color: #bdc3c7; cursor: not-allowed; }
+        
+        .status-box {
+            min-height: 40px;
+            color: #555;
+            margin: 15px 0;
+            font-size: 0.95rem;
+        }
+        .score-box {
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            display: none;
+        }
+        .score-pass { background-color: #d4edda; color: #155724; }
+        .score-fail { background-color: #f8d7da; color: #721c24; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <!-- Chọn Cấp Độ Học -->
+    <div class="tabs">
+        <button class="tab-btn active" onclick="changeLevel('hsk1')">HSK 1</button>
+        <button class="tab-btn" onclick="changeLevel('hsk2')">HSK 2</button>
+        <button class="tab-btn" onclick="changeLevel('hsk3')">HSK 3</button>
+    </div>
+
+    <!-- Hình Ảnh Minh Họa -->
+    <div class="image-box">
+        <img id="vocab-img" src="" alt="Hình minh họa">
+    </div>
+
+    <!-- Chữ Hán & Loa Phát Âm -->
+    <div class="hanzi-row">
+        <div class="hanzi" id="hanzi">你好</div>
+        <button class="audio-btn" onclick="speakSample()" title="Nghe đọc mẫu">🔊</button>
+    </div>
+    
+    <div class="pinyin" id="pinyin">nǐ hǎo</div>
+    <div class="meaning" id="meaning">Xin chào</div>
+
+    <!-- Trạng thái & Kết quả -->
+    <div class="status-box" id="status">Sẵn sàng. Nhấn "Bắt đầu nói" để luyện tập.</div>
+    <div class="score-box" id="score-box"></div>
+
+    <!-- Bộ Nút Bấm Điều Khiển -->
+    <div class="controls">
+        <button id="start-btn" class="btn btn-start" onclick="startSpeech()">Bắt đầu nói</button>
+        <button id="stop-btn" class="btn btn-stop" onclick="stopSpeech()" disabled>Dừng</button>
+        <button id="next-btn" class="btn btn-next" onclick="nextWord()">Câu tiếp theo ➜</button>
+    </div>
+</div>
+
+<script>
+    // Dữ liệu 3 cấp độ (Sử dụng ảnh minh họa chất lượng cao từ Unsplash)
+    const dataset = {
+        hsk1: [
+            { hanzi: "你好", pinyin: "nǐ hǎo", meaning: "Xin chào", img: "https://images.unsplash.com/photo-1516627145497-ae6968895b74?w=500" },
+            { hanzi: "谢谢", pinyin: "xièxie", meaning: "Cảm ơn", img: "https://images.unsplash.com/photo-1542751110-97427bbecf20?w=500" },
+            { hanzi: "老师", pinyin: "lǎoshī", meaning: "Thầy cô giáo", img: "https://images.unsplash.com/photo-1524178232363-1fb2b075b655?w=500" },
+            { hanzi: "苹果", pinyin: "píngguǒ", meaning: "Quả táo", img: "https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?w=500" },
+            { hanzi: "看书", pinyin: "kàn shū", meaning: "Đọc sách", img: "https://images.unsplash.com/photo-1506880018603-83d5b814b5a6?w=500" },
+            { hanzi: "喝茶", pinyin: "hē chá", meaning: "Uống trà", img: "https://images.unsplash.com/photo-1576092768241-dec231879fc3?w=500" },
+            { hanzi: "出租车", pinyin: "chūzūchē", meaning: "Xe taxi", img: "https://images.unsplash.com/photo-1549488344-1f9b8d2bd1f3?w=500" },
+            { hanzi: "飞机", pinyin: "fēijī", meaning: "Máy bay", img: "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=500" },
+            { hanzi: "再见", pinyin: "zàijiàn", meaning: "Tạm biệt", img: "https://images.unsplash.com/photo-1526470608268-f674ce90ebd4?w=500" },
+            { hanzi: "我会说汉语。", pinyin: "Wǒ huì shuō Hànyǔ.", meaning: "(Câu) Tôi biết nói tiếng Trung.", img: "https://images.unsplash.com/photo-1544717305-2782549b5136?w=500" }
+        ],
+        hsk2: [
+            { hanzi: "唱歌", pinyin: "chànggē", meaning: "Hát", img: "https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=500" },
+            { hanzi: "跑步", pinyin: "pǎobù", meaning: "Chạy bộ", img: "https://images.unsplash.com/photo-1476480862126-209bfaa8edc8?w=500" },
+            { hanzi: "生病", pinyin: "shēng bìng", meaning: "Bị ốm/Bị bệnh", img: "https://images.unsplash.com/photo-1584824486509-112e4181ff6b?w=500" },
+            { hanzi: "晴天", pinyin: "qíngtiān", meaning: "Trời nắng", img: "https://images.unsplash.com/photo-1592210454359-9043f067919b?w=500" },
+            { hanzi: "手表", pinyin: "shǒubiǎo", meaning: "Đồng hồ đeo tay", img: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=500" },
+            { hanzi: "自行车", pinyin: "zìxíngchē", meaning: "Xe đạp", img: "https://images.unsplash.com/photo-1485965120184-e220f721d03e?w=500" },
+            { hanzi: "准备", pinyin: "zhǔnbèi", meaning: "Chuẩn bị", img: "https://images.unsplash.com/photo-1484480974693-6ca0a78fb36b?w=500" },
+            { hanzi: "西瓜", pinyin: "xīguā", meaning: "Dưa hấu", img: "https://images.unsplash.com/photo-1587049352846-4a222e784d38?w=500" },
+            { hanzi: "便宜", pinyin: "piányi", meaning: "Rẻ", img: "https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?w=500" },
+            { hanzi: "现在外面下雨呢。", pinyin: "Xiànzài wàimiàn xià yǔ ne.", meaning: "(Câu) Bây giờ bên ngoài đang mưa đấy.", img: "https://images.unsplash.com/photo-1534274988757-a28bf1a57c17?w=500" }
+        ],
+        hsk3: [
+            { hanzi: "经常", pinyin: "jīngcháng", meaning: "Thường xuyên", img: "https://images.unsplash.com/photo-1506784983877-45594efa4cbe?w=500" },
+            { hanzi: "锻炼", pinyin: "duànliàn", meaning: "Tập thể dục/Rèn luyện", img: "https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=500" },
+            { hanzi: "满意", pinyin: "mǎnyì", meaning: "Hài lòng", img: "https://images.unsplash.com/photo-1512486130939-2c4f79935e4f?w=500" },
+            { hanzi: "环境", pinyin: "huánjìng", meaning: "Môi trường", img: "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=500" },
+            { hanzi: "机会", pinyin: "jīhuì", meaning: "Cơ hội", img: "https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?w=500" },
+            { hanzi: "蛋糕", pinyin: "dàngāo", meaning: "Bánh kem/Bánh ngọt", img: "https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=500" },
+            { hanzi: "感冒", pinyin: "gǎnmào", meaning: "Cảm cúm", img: "https://images.unsplash.com/photo-1628771065518-0d82f1938462?w=500" },
+            { hanzi: "习惯", pinyin: "xíguàn", meaning: "Thói quen", img: "https://images.unsplash.com/photo-1493612276216-ee3925520721?w=500" },
+            { hanzi: "这个要求很高。", pinyin: "Zhège yāoqiú hěn gāo.", meaning: "(Câu) Yêu cầu này rất cao.", img: "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=500" },
+            { hanzi: "保护环境很重要。", pinyin: "Bǎohù huánjìng hěn zhòngyào.", meaning: "(Câu) Bảo vệ môi trường rất quan trọng.", img: "https://images.unsplash.com/photo-1532996122724-e3c354a0b15b?w=500" }
+        ]
+    };
+
+    let currentLevel = 'hsk1';
+    let currentIndex = 0;
+    
+    // Khởi tạo công cụ Nhận diện giọng nói (Speech Recognition)
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition;
+    if (SpeechRecognition) {
+        recognition = new SpeechRecognition();
+        recognition.lang = 'zh-CN'; 
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
+    } else {
+        alert("Trình duyệt của bạn không hỗ trợ Web Speech API. Vui lòng thử trên Google Chrome.");
+    }
+
+    // Các phần tử giao diện
+    const hanziEl = document.getElementById('hanzi');
+    const pinyinEl = document.getElementById('pinyin');
+    const meaningEl = document.getElementById('meaning');
+    const imgEl = document.getElementById('vocab-img');
+    const statusEl = document.getElementById('status');
+    const scoreBox = document.getElementById('score-box');
+    const startBtn = document.getElementById('start-btn');
+    const stopBtn = document.getElementById('stop-btn');
+
+    // Hàm cập nhật từ vựng hiển thị
+    function updateDisplay() {
+        const item = dataset[currentLevel][currentIndex];
+        hanziEl.textContent = item.hanzi;
+        pinyinEl.textContent = item.pinyin;
+        meaningEl.textContent = item.meaning;
+        imgEl.src = item.img;
+        
+        // Reset trạng thái chấm điểm
+        scoreBox.style.display = 'none';
+        statusEl.textContent = 'Sẵn sàng. Nhấn "Bắt đầu nói" để luyện tập.';
+    }
+
+    // Hàm đổi cấp độ (Tab)
+    function changeLevel(level) {
+        currentLevel = level;
+        currentIndex = 0;
+        
+        // Cập nhật giao diện nút hoạt động
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+        event.target.classList.add('active');
+        
+        updateDisplay();
+    }
+
+    // Tính năng LOA: Phát âm thanh đọc mẫu
+    function speakSample() {
+        const text = dataset[currentLevel][currentIndex].hanzi;
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'zh-CN'; // Tiếng Trung chuẩn đại lục
+        window.speechSynthesis.speak(utterance);
+    }
+
+    // Bắt đầu nhận diện nói
+    function startSpeech() {
+        if (!recognition) return;
+        recognition.start();
+        startBtn.disabled = true;
+        stopBtn.disabled = false;
+        statusEl.textContent = "🔊 Đang lắng nghe... Hãy nói ngay bây giờ!";
+        scoreBox.style.display = 'none';
+    }
+
+    // Dừng nhận diện nói
+    function stopSpeech() {
+        if (!recognition) return;
+        recognition.stop();
+        startBtn.disabled = false;
+        stopBtn.disabled = true;
+        statusEl.textContent = "Đã dừng nhận diện.";
+    }
+
+    // Xử lý kết quả sau khi nói xong
+    if (recognition) {
+        recognition.onresult = (event) => {
+            const resultText = event.results[0][0].transcript;
+            // Xóa dấu câu để so sánh chính xác hơn
+            const cleanResult = resultText.replace(/[，。？！、.,?!]/g, "").trim();
+            const targetText = dataset[currentLevel][currentIndex].hanzi.replace(/[，。？！、.,?!]/g, "").trim();
+
+            statusEl.innerHTML = `Bạn vừa nói: <b style="color:#2c3e50">${resultText}</b>`;
+            scoreBox.style.display = 'block';
+
+            // Thuật toán chấm điểm cơ bản (Khớp từ)
+            if (cleanResult === targetText) {
+                scoreBox.textContent = "💯 Tuyệt vời! Phát âm chuẩn xác: 100/100";
+                scoreBox.className = "score-box score-pass";
+            } else if (targetText.includes(cleanResult) && cleanResult !== "") {
+                scoreBox.textContent = "👍 Gần đúng! Phát âm được khoảng: 70/100";
+                scoreBox.className = "score-box score-pass";
+            } else {
+                scoreBox.textContent = "❌ Chưa đúng rồi! Hãy nhấn nút loa nghe lại và thử lại nhé.";
+                scoreBox.className = "score-box score-fail";
+            }
+
+            startBtn.disabled = false;
+            stopBtn.disabled = true;
+        };
+
+        recognition.onerror = (event) => {
+            statusEl.textContent = "Gặp lỗi nhận diện: " + event.error;
+            startBtn.disabled = false;
+            stopBtn.disabled = true;
+        };
+    }
+
+    // Chuyển sang câu tiếp theo
+    function nextWord() {
+        currentIndex = (currentIndex + 1) % dataset[currentLevel].length;
+        updateDisplay();
+    }
+
+    // Chạy từ đầu tiên khi load trang
+    updateDisplay();
+</script>
+
+</body>
+</html>
